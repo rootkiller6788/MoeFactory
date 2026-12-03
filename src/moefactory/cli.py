@@ -332,6 +332,17 @@ def cmd_explain(args: argparse.Namespace) -> int:
         return 1
     cfg = load_config(args.config)
     corpus = build_corpus(cfg)
+    cap = spec.capacity_per_expert(corpus.seq_len * len(corpus.test))
+    if getattr(args, "json", False):
+        print(json.dumps({
+            "spec_id": spec.spec_id,
+            "spec": spec.to_dict(),
+            "vocab_size": corpus.vocab_size,
+            "capacity_per_expert": None if cap == float("inf") else cap,
+            "param_count": spec.param_count(corpus.vocab_size),
+            "aux_applicable": spec.aux_applicable,
+        }, ensure_ascii=False, indent=2))
+        return 0
     print(f"{spec.spec_id}\n")
     print(f"  专家数      : {spec.n_experts}")
     print(f"  top_k       : {spec.top_k}  （每个 token 派发给 {spec.top_k} 个专家）")
@@ -342,7 +353,6 @@ def cmd_explain(args: argparse.Namespace) -> int:
               f"{'（关闭：路由不会被推向均衡）' if spec.aux_weight == 0 else ''}")
     else:
         print(f"  辅助损失    : **N/A**（{spec.routing} 路由不经过路由器，这条轴对它不适用）")
-    cap = spec.capacity_per_expert(corpus.seq_len * len(corpus.test))
     print(f"  容量因子    : {spec.capacity_factor:g} → 每专家每 batch 约 "
           f"{'不限' if cap == float('inf') else f'{cap:.1f} 个 token'}")
     print(f"  参数量      : {spec.param_count(corpus.vocab_size)}")
@@ -480,6 +490,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     e = sub.add_parser("explain", help="从一个 spec_id 展开装配说明（不需要产物）")
     e.add_argument("spec_id")
+    e.add_argument("--json", action="store_true", help="以 JSON 输出（供脚本消费）")
     e.set_defaults(func=cmd_explain)
 
     sub.add_parser("run", help="跑完整流水线并落盘").set_defaults(func=cmd_run)
