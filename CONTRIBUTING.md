@@ -33,3 +33,10 @@ python main.py --version
 `.github/workflows/ci.yml` 在 Python 3.12 / 3.13 上跑 `python -m pytest`；
 Dependabot 每周检查 pip 与 GitHub Actions 更新。本地跑同一条测试命令即可复现，
 CI 不做额外的静态检查。
+
+## Pull Request
+
+- 标题与提交信息同格式（`feat:` / `fix:` / `test:` / `docs:` …）。
+- 填完 `.github/pull_request_template.md` 的检查项。
+- 改动只读契约时，在描述里写清楚验证方式（例如 md5 指纹测试）。
+- CI 必须绿再合并。
