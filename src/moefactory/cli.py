@@ -121,7 +121,7 @@ def cmd_summary(args: argparse.Namespace) -> int:
 
 
 def cmd_grid(args: argparse.Namespace) -> int:
-    r, cfg, cached = _result(args)
+    r, _, cached = _result(args)
     gr = r.grid
     if getattr(args, "json", False):
         print(json.dumps(gr, ensure_ascii=False, indent=2))
