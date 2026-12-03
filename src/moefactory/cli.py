@@ -69,12 +69,36 @@ def _note(from_products: bool) -> str:
     return "" if from_products else "  （产物不存在，本次在内存中重跑；未写盘）"
 
 
+def _summary_payload(r: PipelineResult, cached: bool) -> dict[str, Any]:
+    """``summary --json`` 的载荷：只放可 JSON 序列化的字段。"""
+    v = r.version
+    return {
+        "version_id": v.version_id,
+        "digest": v.digest,
+        "created_at": v.created_at,
+        "protocol_tag": v.protocol_tag,
+        "corpus_digest": v.corpus_digest,
+        "corpus": r.corpus_meta,
+        "floor": r.floor,
+        "counts": v.counts,
+        "grid": r.grid,
+        "findings": {
+            "total": len(r.findings),
+            "supported": sum(1 for f in r.findings if f.supported),
+        },
+        "source": "products" if cached else "memory",
+    }
+
+
 # ----------------------------------------------------------------------
 # 只读命令
 # ----------------------------------------------------------------------
 def cmd_summary(args: argparse.Namespace) -> int:
     r, _, cached = _result(args)
     v = r.version
+    if getattr(args, "json", False):
+        print(json.dumps(_summary_payload(r, cached), ensure_ascii=False, indent=2))
+        return 0
     print(f"版本        : {v.version_id}")
     print(f"digest      : {v.digest}")
     print(f"创建时间    : {v.created_at}  （不可逐位复现）")
@@ -411,7 +435,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--quiet", action="store_true", help="安静模式")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("summary", help="版本 / 计数 / 下界 / 结论概览").set_defaults(func=cmd_summary)
+    sm = sub.add_parser("summary", help="版本 / 计数 / 下界 / 结论概览")
+    sm.add_argument("--json", action="store_true", help="以 JSON 输出（供脚本消费）")
+    sm.set_defaults(func=cmd_summary)
     gr = sub.add_parser("grid", help="扇出网格与完整性")
     gr.add_argument("--json", action="store_true", help="以 JSON 输出（供脚本消费）")
     gr.set_defaults(func=cmd_grid)
