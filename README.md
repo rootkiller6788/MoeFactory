@@ -215,7 +215,7 @@ make help                       # 常用命令一览（需要 make）
 | 只读 | `lineage [--dot]` | 血缘图（ASCII 或裸 DOT） |
 | 只读 | `task` | 任务定义与可计算下界（**不需要产物**） |
 | 只读 | `compare` | 三种路由方式对比 |
-| 只读 | `explain <spec_id>` | 从 `spec_id` 展开装配说明（**不需要产物**） |
+| 只读 | `explain <spec_id> [--json]` | 从 `spec_id` 展开装配说明（**不需要产物**）；`--json` 供脚本消费 |
 | 写 | `run` | 跑流水线并落盘 |
 | 写 | `visualize` | 写 `out/report.html` |
 
