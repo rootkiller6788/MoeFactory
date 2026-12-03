@@ -2,8 +2,9 @@
 
 ## 未发布
 
-- CLI `grid --json`：网格完整性结果可被脚本直接消费。
+- CLI `grid --json` / `summary --json` / `explain --json`：只读结果可被脚本直接消费。
 - 新增 GitHub Actions（Python 3.12 / 3.13）与 Dependabot。
+- 添加 PR 与 Bug report 模板，CONTRIBUTING 补充 PR 流程。
 - 补充贡献指南、`.gitattributes` 与开发依赖清单。
 - 测试覆盖模块入口、配置网格、`spec_id` 往返与 CLI 错误路径。
 
