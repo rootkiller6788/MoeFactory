@@ -233,9 +233,15 @@ def train_proxy(
 
     per_epoch = max(1, math.ceil(len(corpus.train) / tc.batch_size))
     grad_norm = 0.0
+    epoch_loaded = -1
+    epoch_batches: list[Batch] = []
     for step in range(1, tc.steps + 1):
         epoch, within = divmod(step - 1, per_epoch)
-        batch = list(iter_batches(corpus, corpus.train, tc.batch_size, seed, epoch))[within]
+        if epoch != epoch_loaded:
+            # 整条 epoch 的 batch 只构造一次；原先每步都重造全部 batch 再取一个。
+            epoch_batches = list(iter_batches(corpus, corpus.train, tc.batch_size, seed, epoch))
+            epoch_loaded = epoch
+        batch = epoch_batches[within]
 
         model.zero_grad()
         logits, trace, gates = model.forward(batch.inputs, batch.tags, collect=True)
