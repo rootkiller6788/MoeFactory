@@ -113,9 +113,16 @@ def global_grad_norm(model: MoEModel) -> float:
     逐参数裁会改变参数之间的相对步长，把负载均衡训练变成噪声。"""
     sq = 0.0
     for _, t in model.parameters():
-        for key in _iter_elems(t):
-            g = _grad_get(t, key)
-            sq += g * g
+        gd = t.grad
+        if not gd:
+            continue
+        if isinstance(gd[0], list):
+            for row in gd:
+                for g in row:
+                    sq += g * g
+        else:
+            for g in gd:
+                sq += g * g
     return math.sqrt(sq)
 
 
