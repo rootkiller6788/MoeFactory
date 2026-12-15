@@ -190,21 +190,24 @@ class MoEModel:
         ]
         # 保证「同配置必得同标本」：把 rng 消费掉再丢掉，避免上面几个 name 之外的漂移
         del rng
+        self._parameters: list[tuple[str, Tensor]] | None = None
 
     # -- 参数 --------------------------------------------------------
     def parameters(self) -> list[tuple[str, Tensor]]:
         """**按名字排序**返回，顺序与遍历路径无关（否则梯度累积顺序会变成隐式变量）。"""
-        out: list[tuple[str, Tensor]] = [
-            ("emb", self.emb),
-            ("norm_w", self.norm_w),
-            ("router.W", self.router_W),
-            ("router.b", self.router_b),
-            ("head.W", self.head_W),
-            ("head.b", self.head_b),
-        ]
-        for i, e in enumerate(self.experts):
-            out.extend(e.params(f"expert{i}"))
-        return sorted(out, key=lambda kv: kv[0])
+        if self._parameters is None:
+            out: list[tuple[str, Tensor]] = [
+                ("emb", self.emb),
+                ("norm_w", self.norm_w),
+                ("router.W", self.router_W),
+                ("router.b", self.router_b),
+                ("head.W", self.head_W),
+                ("head.b", self.head_b),
+            ]
+            for i, e in enumerate(self.experts):
+                out.extend(e.params(f"expert{i}"))
+            self._parameters = sorted(out, key=lambda kv: kv[0])
+        return self._parameters
 
     @property
     def num_params(self) -> int:
