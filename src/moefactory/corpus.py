@@ -119,7 +119,11 @@ class Corpus:
 
         对每个内容 token，把「各域后继」当经验分布求熵，再对 token 取平均。
         每个域等权、每个内容 token 等权 —— 语料就是按这个造的。
+        结果只依赖构造期的 permutations，缓存起来避免每次训练重算。
         """
+        cached = self.__dict__.get("_floor_cache")
+        if cached is not None:
+            return cached
         total = 0.0
         for c in range(self.n_content):
             succ = self.successors_of(c)
@@ -129,7 +133,9 @@ class Corpus:
             n = len(succ)
             h = -math.fsum((v / n) * math.log(v / n) for v in counts.values())
             total += h
-        return total / self.n_content
+        floor = total / self.n_content
+        object.__setattr__(self, "_floor_cache", floor)
+        return floor
 
     def distinct_successor_ratio(self) -> float:
         """平均每个内容 token 有几个不同的后继（上限 ``n_domains``）。"""
