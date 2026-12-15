@@ -442,22 +442,29 @@ def mean_rows(a: Tensor) -> Tensor:
 # ----------------------------------------------------------------------
 # 激活 / 归一化 / 嵌入
 # ----------------------------------------------------------------------
-def _sigmoid_scalar(x: float) -> float:
-    if x >= 0:
-        z = math.exp(-x)
-        return 1.0 / (1.0 + z)
-    z = math.exp(x)
-    return z / (1.0 + z)
+def _sigmoid_row(row: Sequence[float]) -> list[float]:
+    """逐元素 sigmoid。按行调用，避免每元素一次 Python 函数调用。"""
+    out: list[float] = []
+    add = out.append
+    exp = math.exp
+    for x in row:
+        if x >= 0:
+            z = exp(-x)
+            add(1.0 / (1.0 + z))
+        else:
+            z = exp(x)
+            add(z / (1.0 + z))
+    return out
 
 
 def silu(a: Tensor) -> Tensor:
     """``x * sigmoid(x)``。专家内部的非线性。"""
     A = a.data
     if _is2d(A):
-        S = [[_sigmoid_scalar(v) for v in row] for row in A]
+        S = [_sigmoid_row(row) for row in A]
         C = [[A[i][j] * S[i][j] for j in range(len(A[0]))] for i in range(len(A))]
     else:
-        S = [_sigmoid_scalar(v) for v in A]
+        S = _sigmoid_row(A)
         C = [A[i] * S[i] for i in range(len(A))]
     out = Tensor(C, (a,))
 
