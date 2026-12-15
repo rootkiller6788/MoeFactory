@@ -130,13 +130,28 @@ def sgd_momentum_step(model: MoEModel, tc: TrainConfig, state: dict[str, dict[An
     """SGD + 动量。返回本步的梯度范数（裁剪前），供观测。"""
     gn = global_grad_norm(model)
     factor = min(1.0, tc.grad_clip / (gn + 1e-12)) if tc.grad_clip > 0 else 1.0
+    lr, momentum = tc.lr, tc.momentum
     for name, t in model.parameters():
         buf = state.setdefault(name, {})
-        for key in _iter_elems(t):
-            g = _grad_get(t, key) * factor
-            v = buf.get(key, 0.0) * tc.momentum - tc.lr * g
-            buf[key] = v
-            _data_add(t, key, v)
+        data, grad = t.data, t.grad
+        if not data:
+            continue
+        if isinstance(data[0], list):
+            for i, row in enumerate(data):
+                grow = grad[i]
+                for j in range(len(row)):
+                    key = (i, j)
+                    gv = grow[j] * factor
+                    v = buf.get(key, 0.0) * momentum - lr * gv
+                    buf[key] = v
+                    row[j] += v
+        else:
+            for i in range(len(data)):
+                key = (i, None)
+                gv = grad[i] * factor
+                v = buf.get(key, 0.0) * momentum - lr * gv
+                buf[key] = v
+                data[i] += v
     return gn
 
 
