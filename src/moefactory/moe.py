@@ -263,8 +263,10 @@ class MoEModel:
         k = self.spec.top_k
         out: list[list[int]] = []
         for row in gates:
-            order = sorted(range(len(row)), key=lambda i: (-row[i], i))
-            out.append(sorted(order[:k]))
+            # 稳定排序 + reverse：值降序、并列时索引升序，等价于键 (-row[i], i)。
+            order = sorted(range(len(row)), key=row.__getitem__, reverse=True)
+            picked = order[:k]
+            out.append(picked if k == 1 else sorted(picked))
         return out
 
     def _apply_capacity(
