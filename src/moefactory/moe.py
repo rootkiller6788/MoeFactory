@@ -331,10 +331,15 @@ class MoEModel:
         kept, dropped = self._apply_capacity(gates, assigned, T)
 
         # 稀疏派发：专家 i 只处理派发给它的 token，且只看到内容 token
+        by_expert: list[list[int]] = [[] for _ in range(self.n_experts)]
+        for t, experts in enumerate(kept):
+            for i in experts:
+                by_expert[i].append(t)
+
         acc: Tensor | None = None
         dispatched = 0
         for i in range(self.n_experts):
-            idx = [t for t in range(T) if i in kept[t]]
+            idx = by_expert[i]
             if not idx:
                 continue
             dispatched += len(idx)
