@@ -191,6 +191,8 @@ class MoEModel:
         # 保证「同配置必得同标本」：把 rng 消费掉再丢掉，避免上面几个 name 之外的漂移
         del rng
         self._parameters: list[tuple[str, Tensor]] | None = None
+        self._num_params: int | None = None
+        self._expert_params: int | None = None
 
     # -- 参数 --------------------------------------------------------
     def parameters(self) -> list[tuple[str, Tensor]]:
@@ -209,13 +211,24 @@ class MoEModel:
             self._parameters = sorted(out, key=lambda kv: kv[0])
         return self._parameters
 
+    def _param_counts(self) -> tuple[int, int]:
+        """参数量是构造期常量：只数一次，别在每次 forward 的观测里重算。"""
+        if self._num_params is None:
+            params = self.parameters()
+            self._num_params = sum(_size(t) for _, t in params)
+            self._expert_params = sum(
+                _size(t) for n, t in params if n.startswith("expert")
+            )
+        assert self._expert_params is not None
+        return self._num_params, self._expert_params
+
     @property
     def num_params(self) -> int:
-        return sum(_size(t) for _, t in self.parameters())
+        return self._param_counts()[0]
 
     @property
     def expert_params(self) -> int:
-        return sum(_size(t) for n, t in self.parameters() if n.startswith("expert"))
+        return self._param_counts()[1]
 
     def zero_grad(self) -> None:
         for _, t in self.parameters():
