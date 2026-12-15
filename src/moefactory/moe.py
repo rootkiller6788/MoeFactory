@@ -273,8 +273,12 @@ class MoEModel:
         cap = self.spec.capacity_per_expert(n_tokens)
         kept: list[list[int]] = [[] for _ in range(n_tokens)]
         dropped = 0
+        candidates: list[list[int]] = [[] for _ in range(self.n_experts)]
+        for t, experts in enumerate(assigned):
+            for i in experts:
+                candidates[i].append(t)
         for i in range(self.n_experts):
-            cand = [t for t in range(n_tokens) if i in assigned[t]]
+            cand = candidates[i]
             if not cand:
                 continue
             if math.isinf(cap):
